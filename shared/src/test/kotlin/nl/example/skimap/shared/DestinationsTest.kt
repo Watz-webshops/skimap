@@ -21,12 +21,18 @@ class DestinationsTest {
         Destinations.reachable(pkg, LatLon(from, 6.0), closed).map { it.destination.id }
     }
 
-    @Test fun midSlopeReachesDownhillOnlyAndUpViaLiftIsImpossible() {
-        // Midden op de piste: alleen verder naar beneden (dal, lift-dalstation, mid hut). Top is niet bereikbaar.
-        val r = ids(0.005, emptySet())
-        assertTrue("hut-mid" in r && "l" in r)
-        assertTrue("hut-top" !in r)
+    @Test fun midSlopeReachesTopOnlyByGoingDownAndTakingTheLift() {
+        val r = Destinations.reachable(pkg, LatLon(0.005, 6.0)).associateBy { it.destination.id }
+        assertTrue("hut-mid" in r && "l" in r && "hut-top" in r)
         assertTrue("far" !in r)
+        // Naar de top: eerst 0,005 graden (~556 m) af en dan de lift van ~1112 m omhoog.
+        assertEquals(556.0 + 1112.0, r.getValue("hut-top").route.lengthM, 20.0)
+    }
+
+    @Test fun pisteCannotBeClimbed() {
+        // Vanaf het dal met gesloten lift kun je niet omhoog langs de piste.
+        val r = ids(0.0, setOf("l"))
+        assertTrue("hut-mid" !in r && "hut-top" !in r)
     }
 
     @Test fun bottomReachesTopViaLift() {
