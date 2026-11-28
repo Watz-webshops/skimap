@@ -1,6 +1,8 @@
 package nl.example.skimap.wear
 
 import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,14 +82,20 @@ private fun App() {
         HomeScreen(
             simSpeed = SIM_SPEED,
             onStart = {
-                permissions.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                        Manifest.permission.ACTIVITY_RECOGNITION,
-                        Manifest.permission.POST_NOTIFICATIONS,
-                    ),
+                val wanted = arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACTIVITY_RECOGNITION,
+                    Manifest.permission.POST_NOTIFICATIONS,
                 )
+                val missing = wanted.filter {
+                    ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+                }
+                val locationOk = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_FINE_LOCATION,
+                ) == PackageManager.PERMISSION_GRANTED
+                // Al toegestaan: geen dialoog meer, direct starten. Ontbrekende rechten zijn niet nodig voor de GPS.
+                if (locationOk) TrackingService.start(context) else permissions.launch(missing.toTypedArray())
             },
             onNavDemo = {
                 demoActive = true
