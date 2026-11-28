@@ -54,6 +54,7 @@ class RoadGraph private constructor(
     private val nodes: List<LatLon>,
     private val adj: List<List<Pair<Int, Double>>>,
     private val segLine: Map<Pair<Int, Int>, String>,
+    private val oneWay: Set<String> = emptySet(),
 ) {
     fun snap(p: LatLon): Snap? {
         var best: Snap? = null
@@ -113,8 +114,10 @@ class RoadGraph private constructor(
             g.add(mutableListOf())
             for (end in listOf(key.first, key.second)) {
                 val d = haversineM(q, nodes[end])
-                g[id] += end to d
-                g[end] += id to d
+                // Op een eenrichtingslijn (piste of lift) alleen langs de lijnrichting: a -> q -> b.
+                val oneWayLine = segLine[key] in oneWay
+                if (!oneWayLine || end == key.second) g[id] += end to d
+                if (!oneWayLine || end == key.first) g[end] += id to d
             }
             return id
         }
@@ -144,7 +147,17 @@ class RoadGraph private constructor(
     }
 
     companion object {
-        fun fromLines(lines: List<Pair<String, List<LatLon>>>): RoadGraph {
+        /**
+         * Graaf van pistes en liften. Beide zijn eenrichtingsverkeer: pistes naar beneden
+         * (zoals in OSM getekend), liften omhoog. Liften in [closedLiftIds] tellen niet mee.
+         */
+        fun fromPackage(pkg: MapPackage, closedLiftIds: Set<String> = emptySet()): RoadGraph {
+            val lines = pkg.pistes.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } } +
+                pkg.lifts.filter { it.id !in closedLiftIds }.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } }
+            return fromLines(lines, oneWay = lines.map { it.first }.toSet())
+        }
+
+        fun fromLines(lines: List<Pair<String, List<LatLon>>>, oneWay: Set<String> = emptySet()): RoadGraph {
             val index = HashMap<Pair<Long, Long>, Int>()
             val nodes = ArrayList<LatLon>()
             val adj = ArrayList<MutableList<Pair<Int, Double>>>()
@@ -157,11 +170,12 @@ class RoadGraph private constructor(
                     val a = node(pts[i]); val b = node(pts[i + 1])
                     if (a == b) continue
                     val d = haversineM(nodes[a], nodes[b])
-                    adj[a] += b to d; adj[b] += a to d
+                    adj[a] += b to d
+                    if (id !in oneWay) adj[b] += a to d
                     segLine[a to b] = id
                 }
             }
-            return RoadGraph(nodes, adj, segLine)
+            return RoadGraph(nodes, adj, segLine, oneWay)
         }
 
         /** Richting van a naar b in graden (0 = noord, kloksgewijs). */
