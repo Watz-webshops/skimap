@@ -15,7 +15,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
+import nl.example.skimap.shared.Destinations
+import nl.example.skimap.shared.ReachableDestination
+import nl.example.skimap.wear.nav.Area
+import nl.example.skimap.wear.nav.Prefs
+import nl.example.skimap.wear.ui.DestinationScreen
+import nl.example.skimap.wear.ui.SettingsScreen
 import kotlinx.coroutines.launch
 import nl.example.skimap.shared.Announcement
 import nl.example.skimap.wear.nav.NavDemo
@@ -61,9 +71,50 @@ private fun App() {
     var demoAnn by remember { mutableStateOf<Announcement?>(null) }
     var demoJob by remember { mutableStateOf<Job?>(null) }
 
+    var destOpen by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var favorite by remember { mutableStateOf(Prefs.favoriteLevel(context)) }
+    var avoided by remember { mutableStateOf(Prefs.avoidedLevels(context)) }
+    var level by remember { mutableStateOf(favorite) }
+    val area = remember { runCatching { Area.load(context) }.getOrNull() }
+    var items by remember { mutableStateOf<List<ReachableDestination>?>(null) }
+    LaunchedEffect(destOpen, level, avoided) {
+        if (destOpen) {
+            items = null
+            items = withContext(Dispatchers.Default) {
+                val start = area?.let { Area.testStart(it) }
+                if (area == null || start == null) emptyList()
+                else Destinations.reachable(
+                    area, start, maxDifficulty = level.maxDifficulty,
+                    avoidColors = avoided.map { it.colorName }.toSet(),
+                )
+            }
+        }
+    }
+
     val showTracking = mode != RunMode.NONE || stats.elapsedMs > 0
 
-    if (demoActive) {
+    if (settingsOpen) {
+        BackHandler { settingsOpen = false }
+        SettingsScreen(
+            favorite = favorite,
+            onFavorite = { favorite = it; level = it; Prefs.setFavoriteLevel(context, it) },
+            avoided = avoided,
+            onAvoid = { l, on ->
+                avoided = if (on) avoided + l else avoided - l
+                Prefs.setAvoidedLevels(context, avoided)
+            },
+        )
+    } else if (destOpen && !demoActive) {
+        BackHandler { destOpen = false }
+        DestinationScreen(
+            level = level, onLevel = { level = it }, items = items,
+            onPick = { r ->
+                demoActive = true
+                demoJob = scope.launch { NavDemo.follow(r.route, voice) { demoAnn = it } }
+            },
+        )
+    } else if (demoActive) {
         NavDemoScreen(
             announcement = demoAnn,
             onStop = { demoJob?.cancel(); demoActive = false; demoAnn = null },
@@ -97,6 +148,8 @@ private fun App() {
                 // Al toegestaan: geen dialoog meer, direct starten. Ontbrekende rechten zijn niet nodig voor de GPS.
                 if (locationOk) TrackingService.start(context) else permissions.launch(missing.toTypedArray())
             },
+            onNavigate = { level = favorite; destOpen = true },
+            onSettings = { settingsOpen = true },
             onNavDemo = {
                 demoActive = true
                 demoJob = scope.launch {

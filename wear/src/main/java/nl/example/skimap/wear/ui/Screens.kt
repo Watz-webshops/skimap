@@ -32,9 +32,14 @@ import androidx.wear.compose.material.Button
 import androidx.wear.compose.material.ButtonDefaults
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.ToggleChip
+import androidx.wear.compose.material.ToggleChipDefaults
 import androidx.wear.compose.material.Text
+import nl.example.skimap.shared.ReachableDestination
 import nl.example.skimap.wear.R
+import nl.example.skimap.wear.nav.Area
 import nl.example.skimap.wear.tracking.Phase
 import nl.example.skimap.wear.tracking.TrackStats
 import java.util.Locale
@@ -76,13 +81,24 @@ private fun AdaptiveList(
 }
 
 @Composable
-fun HomeScreen(simSpeed: Int, onStart: () -> Unit, onSimulate: () -> Unit, onNavDemo: () -> Unit) {
+fun HomeScreen(
+    simSpeed: Int, onStart: () -> Unit, onSimulate: () -> Unit, onNavDemo: () -> Unit,
+    onNavigate: () -> Unit, onSettings: () -> Unit,
+) {
     AdaptiveList {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onStart,
                 label = { Text(stringResource(R.string.start), fontSize = 22.sp) },
+            )
+        }
+        item {
+            Chip(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onNavigate,
+                colors = ChipDefaults.secondaryChipColors(),
+                label = { Text(stringResource(R.string.navigate)) },
             )
         }
         item {
@@ -99,6 +115,14 @@ fun HomeScreen(simSpeed: Int, onStart: () -> Unit, onSimulate: () -> Unit, onNav
                 onClick = onNavDemo,
                 colors = ChipDefaults.secondaryChipColors(),
                 label = { Text(stringResource(R.string.nav_demo)) },
+            )
+        }
+        item {
+            Chip(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onSettings,
+                colors = ChipDefaults.secondaryChipColors(),
+                label = { Text(stringResource(R.string.settings)) },
             )
         }
     }
@@ -211,3 +235,99 @@ private fun CheckView(color: Color) {
 /** Pijl en symbolen: ongeveer 45% van de schermbreedte, begrensd voor kleine en grote schermen. */
 @Composable
 private fun signSize(): Dp = (LocalConfiguration.current.screenWidthDp * 0.45f).coerceIn(80f, 140f).dp
+
+@Composable
+private fun levelName(level: Area.Level): String = stringResource(
+    when (level) {
+        Area.Level.BLUE -> R.string.level_blue
+        Area.Level.RED -> R.string.level_red
+        Area.Level.BLACK -> R.string.level_black
+    },
+)
+
+@Composable
+private fun levelColor(level: Area.Level): Color = when (level) {
+    Area.Level.BLUE -> Color(0xFF42A5F5)
+    Area.Level.RED -> Color(0xFFE53935)
+    Area.Level.BLACK -> Color(0xFFBDBDBD)
+}
+
+@Composable
+private fun categoryName(category: String): String = stringResource(
+    when (category) {
+        "lift" -> R.string.cat_lift
+        "restaurant" -> R.string.cat_restaurant
+        "cafe" -> R.string.cat_cafe
+        "toilets" -> R.string.cat_toilets
+        else -> R.string.cat_other
+    },
+)
+
+/** Doelkeuze: tik op de bovenste knop om de maximale pistekleur te wisselen, kies dan een doel. */
+@Composable
+fun DestinationScreen(
+    level: Area.Level, onLevel: (Area.Level) -> Unit,
+    items: List<ReachableDestination>?, onPick: (ReachableDestination) -> Unit,
+) {
+    AdaptiveList {
+        item {
+            Chip(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onLevel(level.next()) },
+                colors = ChipDefaults.secondaryChipColors(),
+                label = { Text(stringResource(R.string.max_level, levelName(level)), color = levelColor(level)) },
+            )
+        }
+        item { Text(stringResource(R.string.start_test), fontSize = 11.sp, color = Color.Gray, textAlign = TextAlign.Center) }
+        when {
+            items == null -> item { Text(stringResource(R.string.destinations_loading), color = Color.Gray) }
+            items.isEmpty() -> item { Text(stringResource(R.string.destinations_none), color = Color.Gray) }
+            else -> items.forEach { r ->
+                item {
+                    Chip(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onPick(r) },
+                        label = { Text(r.destination.label, maxLines = 2) },
+                        secondaryLabel = {
+                            Text("${categoryName(r.destination.category)}, ${r.route.lengthM.toInt()} m")
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Instellingen: favoriete pistekleur (beginwaarde in de doelkeuze) en kleuren die je wilt vermijden. */
+@Composable
+fun SettingsScreen(
+    favorite: Area.Level, onFavorite: (Area.Level) -> Unit,
+    avoided: Set<Area.Level>, onAvoid: (Area.Level, Boolean) -> Unit,
+) {
+    AdaptiveList {
+        item { Text(stringResource(R.string.favorite_level), fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center) }
+        Area.Level.entries.forEach { l ->
+            item {
+                Chip(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onFavorite(l) },
+                    colors = if (l == favorite) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
+                    label = { Text(levelName(l), color = if (l == favorite) Color.Unspecified else levelColor(l)) },
+                )
+            }
+        }
+        item { Text(stringResource(R.string.avoid_level), fontSize = 14.sp, color = Color.Gray, textAlign = TextAlign.Center) }
+        Area.Level.entries.forEach { l ->
+            item {
+                val on = l in avoided
+                ToggleChip(
+                    modifier = Modifier.fillMaxWidth(),
+                    checked = on,
+                    onCheckedChange = { onAvoid(l, it) },
+                    label = { Text(levelName(l), color = levelColor(l)) },
+                    toggleControl = { Icon(imageVector = ToggleChipDefaults.switchIcon(on), contentDescription = null) },
+                )
+            }
+        }
+    }
+}

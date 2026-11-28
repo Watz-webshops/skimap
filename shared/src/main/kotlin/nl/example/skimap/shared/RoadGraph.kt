@@ -156,10 +156,13 @@ class RoadGraph private constructor(
             closedLiftIds: Set<String> = emptySet(),
             /** Pistes moeilijker dan dit worden niet gebruikt. Null: alle pistes. */
             maxDifficulty: Difficulty? = null,
+            /** Kleuren die je wilt vermijden, bijvoorbeeld setOf("black"). Onbekende moeilijkheid blijft toegestaan. */
+            avoidColors: Set<String> = emptySet(),
         ): RoadGraph {
             val allowed = pkg.pistes.filter {
                 val d = Difficulty.parse(it.difficulty)
-                maxDifficulty == null || d == null || d <= maxDifficulty
+                (maxDifficulty == null || d == null || d <= maxDifficulty) &&
+                    (d == null || d.colorName !in avoidColors)
             }
             val lines = allowed.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } } +
                 pkg.lifts.filter { it.id !in closedLiftIds }.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } }

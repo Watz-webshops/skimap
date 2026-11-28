@@ -79,4 +79,18 @@ class DestinationsTest {
         assertTrue(Difficulty.parse("extreme")!! > Difficulty.EASY)
         assertTrue(Difficulty.parse("freeride")!! > Difficulty.INTERMEDIATE)
     }
+
+    @Test fun avoidedColourIsNotUsedEvenWhenBelowMax() {
+        fun p(lat: Double, lon: Double) = listOf(lat, lon, 0.0)
+        val two = pkg.copy(
+            pistes = listOf(
+                Piste("red", difficulty = "intermediate", points = listOf(p(0.010, 6.0), p(0.005, 6.0), p(0.0, 6.0))),
+                Piste("blue", difficulty = "easy", points = listOf(p(0.010, 6.0), p(0.005, 6.01), p(0.0, 6.0))),
+            ),
+            pois = listOf(Poi("red-hut", "Rode hut", "restaurant", 0.005, 6.0)),
+        )
+        val top = LatLon(0.010, 6.0)
+        assertTrue(Destinations.reachable(two, top, avoidColors = setOf("blue")).any { it.destination.id == "red-hut" })
+        assertTrue(Destinations.reachable(two, top, avoidColors = setOf("red")).none { it.destination.id == "red-hut" })
+    }
 }

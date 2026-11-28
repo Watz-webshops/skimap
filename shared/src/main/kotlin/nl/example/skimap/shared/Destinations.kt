@@ -24,9 +24,9 @@ object Destinations {
      */
     fun reachable(
         pkg: MapPackage, from: LatLon, closedLiftIds: Set<String> = emptySet(), maxSnapM: Double = 100.0,
-        maxDifficulty: Difficulty? = null,
+        maxDifficulty: Difficulty? = null, avoidColors: Set<String> = emptySet(),
     ): List<ReachableDestination> {
-        val graph = RoadGraph.fromPackage(pkg, closedLiftIds, maxDifficulty)
+        val graph = RoadGraph.fromPackage(pkg, closedLiftIds, maxDifficulty, avoidColors)
         val start = (graph.resolveStart(StartPoint.CurrentLocation(from)) as? StartResult.Ok)?.snap?.point
             ?: return emptyList()
         return all(pkg).mapNotNull { d ->

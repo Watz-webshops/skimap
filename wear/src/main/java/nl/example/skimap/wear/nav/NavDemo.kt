@@ -7,6 +7,7 @@ import nl.example.skimap.shared.Guide
 import nl.example.skimap.shared.LatLon
 import nl.example.skimap.shared.MapPackage
 import nl.example.skimap.shared.RoadGraph
+import nl.example.skimap.shared.RouteResult
 
 /** Loopt een route over het teststratenplan af, zodat je de meldingen thuis kunt horen en voelen. */
 object NavDemo {
@@ -19,6 +20,11 @@ object NavDemo {
         fun node(street: String, i: Int) = pkg.streets.first { it.id == street }.points[i].let { LatLon(it[0], it[1]) }
         // Start linksonder, via het midden, naar rechtsboven.
         val route = graph.route(listOf(node("test-ew-0", 0), node("test-ew-1", 1), node("test-ew-2", 2))) ?: return
+        follow(route, voice, onAnnouncement)
+    }
+
+    /** Speelt een route af met een gesimuleerde positie; thuis te testen zonder GPS. */
+    suspend fun follow(route: RouteResult, voice: VoiceGuide, onAnnouncement: (Announcement) -> Unit) {
         val guide = Guide(route)
 
         val pts = route.points

@@ -30,4 +30,20 @@
     <string name="turn_slight_right">houd rechts aan</string>
     <string name="turn_right">ga rechts</string>
     <string name="turn_sharp_right">ga scherp rechts</string>
+    <string name="navigate">Navigeren</string>
+    <string name="max_level">Max: %1$s</string>
+    <string name="level_blue">blauw</string>
+    <string name="level_red">rood</string>
+    <string name="level_black">zwart</string>
+    <string name="destinations_loading">Zoeken…</string>
+    <string name="destinations_none">Niets bereikbaar</string>
+    <string name="start_test">Teststart: eerste lift (geen GPS)</string>
+    <string name="cat_lift">Lift</string>
+    <string name="cat_restaurant">Restaurant</string>
+    <string name="cat_cafe">Café</string>
+    <string name="cat_toilets">Toiletten</string>
+    <string name="cat_other">Voorziening</string>
+    <string name="settings">Instellingen</string>
+    <string name="favorite_level">Favoriete pistekleur</string>
+    <string name="avoid_level">Vermijden</string>
 </resources>
