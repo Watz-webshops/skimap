@@ -59,7 +59,9 @@ enum class Difficulty(val osm: String, val colorName: String) {
     EASY("easy", "blue"),
     INTERMEDIATE("intermediate", "red"),
     ADVANCED("advanced", "black"),
-    EXPERT("expert", "black");
+    EXPERT("expert", "black"),
+    FREERIDE("freeride", "black"),
+    EXTREME("extreme", "black");
 
     companion object {
         /** Onbekende of ontbrekende moeilijkheid geeft null: zo'n piste blijft altijd toegestaan. */

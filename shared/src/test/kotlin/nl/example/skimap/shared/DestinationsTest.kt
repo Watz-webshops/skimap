@@ -62,4 +62,21 @@ class DestinationsTest {
         // Het dal blijft bereikbaar via de blauwe piste.
         assertTrue(Destinations.reachable(two, top, maxDifficulty = Difficulty.EASY).any { it.destination.id == "l" })
     }
+
+    @Test fun liftStationNextToPisteIsConnected() {
+        // Liftstation 12 m naast de piste, niet op een gedeeld punt.
+        val off = 12 / 111_320.0
+        val gap = pkg.copy(
+            lifts = listOf(Lift("l", "Lift", points = listOf(listOf(0.0, 6.0 + off, 0.0), listOf(0.010, 6.0 + off, 0.0)))),
+            pistes = listOf(Piste("p", points = listOf(listOf(0.010, 6.0, 0.0), listOf(0.0, 6.0, 0.0)))),
+            pois = listOf(Poi("top", "Top", "restaurant", 0.010, 6.0)),
+        )
+        val r = Destinations.reachable(gap, LatLon(0.004, 6.0)).map { it.destination.id }
+        assertTrue("top" in r)
+    }
+
+    @Test fun extremeIsHarderThanBlue() {
+        assertTrue(Difficulty.parse("extreme")!! > Difficulty.EASY)
+        assertTrue(Difficulty.parse("freeride")!! > Difficulty.INTERMEDIATE)
+    }
 }

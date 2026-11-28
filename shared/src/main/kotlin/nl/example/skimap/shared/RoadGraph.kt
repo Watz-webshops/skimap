@@ -163,7 +163,42 @@ class RoadGraph private constructor(
             }
             val lines = allowed.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } } +
                 pkg.lifts.filter { it.id !in closedLiftIds }.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } }
-            return fromLines(lines, oneWay = lines.map { it.first }.toSet())
+            return fromLines(snapEndpoints(lines), oneWay = lines.map { it.first }.toSet())
+        }
+
+        /**
+         * OSM-lijnen delen zelden exact dezelfde punten: een liftstation ligt vaak een paar meter naast de piste.
+         * Leg daarom het begin en eind van elke lijn op een andere lijn binnen [tolM] meter, en voeg dat punt
+         * ook toe aan die andere lijn, zodat de graaf er een kruising van maakt.
+         */
+        fun snapEndpoints(
+            lines: List<Pair<String, List<LatLon>>>, tolM: Double = 25.0,
+        ): List<Pair<String, List<LatLon>>> {
+            val pts = lines.map { it.second.toMutableList() }
+            for (i in pts.indices) {
+                if (pts[i].size < 2) continue
+                for (atStart in listOf(true, false)) {
+                    val end = if (atStart) pts[i].first() else pts[i].last()
+                    var bestD = Double.MAX_VALUE; var bestK = -1; var bestJ = -1; var bestQ = end
+                    for (k in pts.indices) {
+                        if (k == i) continue
+                        for (j in 0 until pts[k].size - 1) {
+                            val q = project(end, pts[k][j], pts[k][j + 1])
+                            val d = haversineM(end, q)
+                            if (d < bestD) { bestD = d; bestK = k; bestJ = j; bestQ = q }
+                        }
+                    }
+                    if (bestK < 0 || bestD > tolM) continue
+                    val a = pts[bestK][bestJ]; val b = pts[bestK][bestJ + 1]
+                    val q = when {
+                        haversineM(bestQ, a) < 0.5 -> a
+                        haversineM(bestQ, b) < 0.5 -> b
+                        else -> bestQ.also { pts[bestK].add(bestJ + 1, it) }
+                    }
+                    if (atStart) pts[i][0] = q else pts[i][pts[i].size - 1] = q
+                }
+            }
+            return lines.mapIndexed { n, l -> l.first to pts[n] }
         }
 
         fun fromLines(lines: List<Pair<String, List<LatLon>>>, oneWay: Set<String> = emptySet()): RoadGraph {
