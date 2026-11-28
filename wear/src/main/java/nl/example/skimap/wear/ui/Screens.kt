@@ -2,7 +2,16 @@ package nl.example.skimap.wear.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
+import androidx.wear.compose.foundation.lazy.AutoCenteringParams
+import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
+import androidx.wear.compose.foundation.lazy.ScalingLazyListState
+import androidx.wear.compose.material.PositionIndicator
+import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.TimeText
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -33,13 +42,42 @@ import java.util.Locale
 @Composable
 fun SkiMapTheme(content: @Composable () -> Unit) = MaterialTheme(content = content)
 
+/**
+ * Lijst die zich aanpast aan schermmaat en vorm: marges als percentage van de breedte
+ * (ronde schermen hebben meer nodig), eerste item gecentreerd, tijd en scrollindicator.
+ */
+@Composable
+private fun AdaptiveList(
+    showTime: Boolean = true,
+    content: ScalingLazyListScope.() -> Unit,
+) {
+    val config = LocalConfiguration.current
+    val round = config.isScreenRound
+    val w = config.screenWidthDp.toFloat()
+    val h = config.screenHeightDp.toFloat()
+    val horizontal = (if (round) 0.094f else 0.04f) * w
+    val top = (if (showTime) (if (round) 0.21f else 0.14f) else (if (round) 0.12f else 0.04f)) * h
+    val bottom = (if (round) 0.20f else 0.06f) * h
+    val state = rememberScalingLazyListState()
+    Scaffold(
+        timeText = { if (showTime) TimeText() },
+        positionIndicator = { PositionIndicator(scalingLazyListState = state) },
+    ) {
+        ScalingLazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            state = state,
+            autoCentering = AutoCenteringParams(itemIndex = 0),
+            contentPadding = PaddingValues(start = horizontal.dp, end = horizontal.dp, top = top.dp, bottom = bottom.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            content = content,
+        )
+    }
+}
+
 @Composable
 fun HomeScreen(simSpeed: Int, onStart: () -> Unit, onSimulate: () -> Unit, onNavDemo: () -> Unit) {
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    AdaptiveList {
         item {
             Chip(
                 modifier = Modifier.fillMaxWidth(),
@@ -78,11 +116,7 @@ fun TrackingScreen(stats: TrackStats, simulated: Boolean, running: Boolean, onSt
         Phase.LIFT -> R.string.phase_lift
         Phase.IDLE -> R.string.phase_idle
     }
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        state = rememberScalingLazyListState(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    AdaptiveList {
         item {
             Text(
                 text = String.format(Locale.getDefault(), "%.0f", stats.speedKmh),
@@ -125,10 +159,7 @@ private fun formatElapsed(ms: Long): String {
 @Composable
 fun NavDemoScreen(announcement: Announcement?, onStop: () -> Unit) {
     val amber = Color(0xFFFFB300); val green = Color(0xFF4CAF50); val red = Color(0xFFE53935)
-    ScalingLazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    AdaptiveList(showTime = false) {
         item {
             when (announcement) {
                 is Announcement.Far -> SignView(announcement.angleDeg.toFloat(), amber)
@@ -147,7 +178,7 @@ fun NavDemoScreen(announcement: Announcement?, onStop: () -> Unit) {
 
 @Composable
 private fun SignView(angle: Float, color: Color) {
-    Canvas(Modifier.size(110.dp)) {
+    Canvas(Modifier.size(signSize())) {
         rotate(angle) {
             val w = size.width; val h = size.height
             drawLine(color, Offset(w / 2, h * 0.92f), Offset(w / 2, h * 0.4f), strokeWidth = w * 0.16f)
@@ -161,7 +192,7 @@ private fun SignView(angle: Float, color: Color) {
 
 @Composable
 private fun CrossView(color: Color) {
-    Canvas(Modifier.size(90.dp)) {
+    Canvas(Modifier.size(signSize() * 0.8f)) {
         val w = size.width
         drawLine(color, Offset(w * 0.2f, w * 0.2f), Offset(w * 0.8f, w * 0.8f), strokeWidth = w * 0.14f)
         drawLine(color, Offset(w * 0.8f, w * 0.2f), Offset(w * 0.2f, w * 0.8f), strokeWidth = w * 0.14f)
@@ -170,9 +201,13 @@ private fun CrossView(color: Color) {
 
 @Composable
 private fun CheckView(color: Color) {
-    Canvas(Modifier.size(90.dp)) {
+    Canvas(Modifier.size(signSize() * 0.8f)) {
         val w = size.width
         drawLine(color, Offset(w * 0.15f, w * 0.55f), Offset(w * 0.4f, w * 0.8f), strokeWidth = w * 0.14f)
         drawLine(color, Offset(w * 0.4f, w * 0.8f), Offset(w * 0.85f, w * 0.22f), strokeWidth = w * 0.14f)
     }
 }
+
+/** Pijl en symbolen: ongeveer 45% van de schermbreedte, begrensd voor kleine en grote schermen. */
+@Composable
+private fun signSize(): Dp = (LocalConfiguration.current.screenWidthDp * 0.45f).coerceIn(80f, 140f).dp
