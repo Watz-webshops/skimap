@@ -52,3 +52,17 @@ data class Poi(
     val category: String,
     val lat: Double, val lon: Double, val ele: Double? = null,
 )
+
+/** Moeilijkheid van een piste, van makkelijk naar moeilijk. In Europa: blauw, rood, zwart. */
+enum class Difficulty(val osm: String, val colorName: String) {
+    NOVICE("novice", "green"),
+    EASY("easy", "blue"),
+    INTERMEDIATE("intermediate", "red"),
+    ADVANCED("advanced", "black"),
+    EXPERT("expert", "black");
+
+    companion object {
+        /** Onbekende of ontbrekende moeilijkheid geeft null: zo'n piste blijft altijd toegestaan. */
+        fun parse(osm: String?): Difficulty? = entries.firstOrNull { it.osm == osm }
+    }
+}

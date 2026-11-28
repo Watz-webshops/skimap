@@ -151,8 +151,17 @@ class RoadGraph private constructor(
          * Graaf van pistes en liften. Beide zijn eenrichtingsverkeer: pistes naar beneden
          * (zoals in OSM getekend), liften omhoog. Liften in [closedLiftIds] tellen niet mee.
          */
-        fun fromPackage(pkg: MapPackage, closedLiftIds: Set<String> = emptySet()): RoadGraph {
-            val lines = pkg.pistes.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } } +
+        fun fromPackage(
+            pkg: MapPackage,
+            closedLiftIds: Set<String> = emptySet(),
+            /** Pistes moeilijker dan dit worden niet gebruikt. Null: alle pistes. */
+            maxDifficulty: Difficulty? = null,
+        ): RoadGraph {
+            val allowed = pkg.pistes.filter {
+                val d = Difficulty.parse(it.difficulty)
+                maxDifficulty == null || d == null || d <= maxDifficulty
+            }
+            val lines = allowed.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } } +
                 pkg.lifts.filter { it.id !in closedLiftIds }.map { it.id to it.points.map { p -> LatLon(p[0], p[1]) } }
             return fromLines(lines, oneWay = lines.map { it.first }.toSet())
         }

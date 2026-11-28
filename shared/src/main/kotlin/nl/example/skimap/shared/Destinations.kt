@@ -20,12 +20,13 @@ object Destinations {
 
     /**
      * Doelen die nu bereikbaar zijn vanaf [from], alleen via pistes (naar beneden) en open liften (omhoog),
-     * dichtstbijzijnde eerst. Een doel verder dan [maxSnapM] van een piste of lift valt af.
+     * dichtstbijzijnde eerst. Met [maxDifficulty] mijd je moeilijkere pistes (bijvoorbeeld alleen blauw). Een doel verder dan [maxSnapM] van een piste of lift valt af.
      */
     fun reachable(
         pkg: MapPackage, from: LatLon, closedLiftIds: Set<String> = emptySet(), maxSnapM: Double = 100.0,
+        maxDifficulty: Difficulty? = null,
     ): List<ReachableDestination> {
-        val graph = RoadGraph.fromPackage(pkg, closedLiftIds)
+        val graph = RoadGraph.fromPackage(pkg, closedLiftIds, maxDifficulty)
         val start = (graph.resolveStart(StartPoint.CurrentLocation(from)) as? StartResult.Ok)?.snap?.point
             ?: return emptyList()
         return all(pkg).mapNotNull { d ->

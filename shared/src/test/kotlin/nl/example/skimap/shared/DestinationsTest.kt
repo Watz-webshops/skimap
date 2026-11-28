@@ -45,4 +45,21 @@ class DestinationsTest {
         val r = ids(0.0, setOf("l"))
         assertTrue("hut-top" !in r && "l" !in r)
     }
+
+    @Test fun difficultyLimitAvoidsHarderPistes() {
+        // Twee pistes van top naar dal: een zwarte rechtdoor en een blauwe omweg. Hut aan de zwarte piste.
+        fun p(lat: Double, lon: Double) = listOf(lat, lon, 0.0)
+        val two = pkg.copy(
+            pistes = listOf(
+                Piste("black", difficulty = "advanced", points = listOf(p(0.010, 6.0), p(0.005, 6.0), p(0.0, 6.0))),
+                Piste("blue", difficulty = "easy", points = listOf(p(0.010, 6.0), p(0.005, 6.01), p(0.0, 6.0))),
+            ),
+            pois = listOf(Poi("black-hut", "Zwarte hut", "restaurant", 0.005, 6.0)),
+        )
+        val top = LatLon(0.010, 6.0)
+        assertTrue(Destinations.reachable(two, top).any { it.destination.id == "black-hut" })
+        assertTrue(Destinations.reachable(two, top, maxDifficulty = Difficulty.EASY).none { it.destination.id == "black-hut" })
+        // Het dal blijft bereikbaar via de blauwe piste.
+        assertTrue(Destinations.reachable(two, top, maxDifficulty = Difficulty.EASY).any { it.destination.id == "l" })
+    }
 }
