@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">SkiMap</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="simulation">Simulation x%1$d</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="max_speed">Max</string>
+    <string name="distance">Distance</string>
+    <string name="vertical">Vertical</string>
+    <string name="descents">Runs</string>
+    <string name="altitude">Altitude</string>
+    <string name="time">Time</string>
+    <string name="phase_idle">Resting</string>
+    <string name="phase_lift">Lift</string>
+    <string name="phase_descent">Skiing</string>
+    <string name="sim_badge">SIMULATION</string>
+    <string name="notif_title">SkiMap is tracking</string>
+    <string name="notif_channel">Tracking</string>
+    <string name="location_needed">Location permission is needed to track</string>
+    <string name="nav_demo">Navigation demo</string>
+    <string name="nav_demo_title">Demo route</string>
+    <string name="say_far">In %1$d meters, %2$s</string>
+    <string name="say_now">Now, %1$s</string>
+    <string name="say_off_route">You are off the route</string>
+    <string name="say_arrived">You have arrived</string>
+    <string name="turn_straight">go straight</string>
+    <string name="turn_slight_left">bear left</string>
+    <string name="turn_left">turn left</string>
+    <string name="turn_sharp_left">turn sharp left</string>
+    <string name="turn_slight_right">bear right</string>
+    <string name="turn_right">turn right</string>
+    <string name="turn_sharp_right">turn sharp right</string>
+</resources>

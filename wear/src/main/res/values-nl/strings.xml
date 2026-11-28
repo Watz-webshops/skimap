@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">SkiMap</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="simulation">Simulatie x%1$d</string>
+    <string name="unit_kmh">km/u</string>
+    <string name="max_speed">Max</string>
+    <string name="distance">Afstand</string>
+    <string name="vertical">Hoogtemeters</string>
+    <string name="descents">Afdalingen</string>
+    <string name="altitude">Hoogte</string>
+    <string name="time">Tijd</string>
+    <string name="phase_idle">Rust</string>
+    <string name="phase_lift">Lift</string>
+    <string name="phase_descent">Skiën</string>
+    <string name="sim_badge">SIMULATIE</string>
+    <string name="notif_title">SkiMap registreert je dag</string>
+    <string name="notif_channel">Registratie</string>
+    <string name="location_needed">Locatietoestemming is nodig om te registreren</string>
+    <string name="nav_demo">Navigatiedemo</string>
+    <string name="nav_demo_title">Demoroute</string>
+    <string name="say_far">Over %1$d meter, %2$s</string>
+    <string name="say_now">Nu, %1$s</string>
+    <string name="say_off_route">Je bent van de route af</string>
+    <string name="say_arrived">Je bent er</string>
+    <string name="turn_straight">ga rechtdoor</string>
+    <string name="turn_slight_left">houd links aan</string>
+    <string name="turn_left">ga links</string>
+    <string name="turn_sharp_left">ga scherp links</string>
+    <string name="turn_slight_right">houd rechts aan</string>
+    <string name="turn_right">ga rechts</string>
+    <string name="turn_sharp_right">ga scherp rechts</string>
+</resources>
