@@ -15,6 +15,8 @@ data class MapPackage(
     val attribution: String,
     val pistes: List<Piste> = emptyList(),
     val lifts: List<Lift> = emptyList(),
+    /** Voorzieningen: horeca, toiletten, EHBO enzovoort. */
+    val pois: List<Poi> = emptyList(),
     /** Gewone straten. Alleen voor testpakketten en later voor wandelroutes naar de lift. */
     val streets: List<Street> = emptyList(),
 ) {
@@ -41,4 +43,12 @@ data class Lift(
 @Serializable
 data class Street(
     val id: String, val name: String? = null, val points: List<List<Double>>,
+)
+
+@Serializable
+data class Poi(
+    val id: String, val name: String? = null,
+    /** Bijvoorbeeld restaurant, cafe, toilets, first_aid, ticket_office. */
+    val category: String,
+    val lat: Double, val lon: Double, val ele: Double? = null,
 )
